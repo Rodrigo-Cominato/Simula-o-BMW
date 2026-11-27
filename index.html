@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -87,10 +88,13 @@
     </style>
 </head>
 <body class="text-slate-100">
+
     <!-- Container do Canvas 3D -->
     <div id="canvas-container"></div>
+
     <!-- Container para Etiquetas 3D -->
     <div id="labels-container" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
     <!-- Alerta de Erro Fallback (caso WebGL falhe) -->
     <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-6">
         <div class="max-w-md bg-slate-900 border border-red-500/50 rounded-2xl p-6 text-center shadow-2xl">
@@ -98,6 +102,7 @@
             <p id="webgl-error-msg" class="text-sm text-slate-300">Não foi possível carregar o contexto gráfico 3D.</p>
         </div>
     </div>
+
     <!-- Painel Lateral de Telemetria e Controles (Sem o pop-up/cabeçalho superior) -->
     <aside class="fixed bottom-3 left-3 right-3 sm:left-auto sm:top-3 sm:bottom-auto sm:w-80 z-20 flex flex-col gap-2.5 max-h-[54vh] sm:max-h-[94vh] overflow-y-auto">
         
@@ -109,4 +114,1355 @@
                 </svg>
                 <span id="btn-text">Instalar Sistema Vortex</span>
             </button>
-            <button id="btn-toggle-legends" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-200 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] transition-all border bo
+
+            <button id="btn-toggle-legends" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-200 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] transition-all border border-slate-600/70 flex items-center justify-center gap-2 cursor-pointer">
+                <svg id="btn-legends-icon" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                </svg>
+                <span id="btn-legends-text">Ocultar Legendas</span>
+            </button>
+
+            <div id="install-status" class="hidden pt-1 text-center text-xs text-cyan-300 font-medium">
+                Sistema Vortex instalado e monitorado pelo termostato!
+            </div>
+        </div>
+
+        <!-- Leituras Térmicas em Tempo Real -->
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3.5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Telemetria Térmica</span>
+                <span id="alert-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse">
+                    SOBREAQUECENDO
+                </span>
+            </div>
+
+            <!-- Temperatura do Inversor Principal -->
+            <div>
+                <div class="flex justify-between items-baseline mb-1">
+                    <span class="text-xs text-slate-300 font-medium">Temp. Inversor Principal</span>
+                    <span id="temp-inverter-val" class="mono text-base font-bold text-red-400">66.0 °C</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="temp-inverter-bar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-500 to-red-500 transition-all duration-300" style="width: 72%"></div>
+                </div>
+            </div>
+
+            <!-- Temperatura Interna do Gabinete e Saída Fria Vortex -->
+            <div class="grid grid-cols-2 gap-2">
+                <div class="bg-slate-800/70 rounded-lg p-2.5 border border-slate-700/50">
+                    <div class="text-[11px] text-slate-400">Ar Interno Painel</div>
+                    <div id="temp-cabinet-val" class="mono text-sm font-bold text-amber-400 mt-0.5">44.0 °C</div>
+                </div>
+                <div class="bg-slate-800/70 rounded-lg p-2.5 border border-slate-700/50">
+                    <div class="text-[11px] text-slate-400">Ar Frio Vortex</div>
+                    <div id="temp-vortex-out" class="mono text-sm font-bold text-slate-500 mt-0.5">-- °C</div>
+                </div>
+            </div>
+
+            <!-- Status dos Componentes do Kit Vortex -->
+            <div class="bg-slate-950/60 rounded-lg p-2.5 border border-slate-800 space-y-1.5 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">Termostato Interno:</span>
+                    <span id="status-thermostat" class="font-semibold text-slate-500">Não Instalado</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">Válvula Solenoide Ar:</span>
+                    <span id="status-valve" class="font-semibold text-slate-500">Offline</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">Filtro Coalescente:</span>
+                    <span id="status-filter" class="font-semibold text-slate-500">Offline</span>
+                </div>
+            </div>
+
+            <!-- Controle de Carga do Inversor -->
+            <div class="pt-1 border-t border-slate-800">
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300 font-medium">Carga de Trabalho Inversor</span>
+                    <span id="load-val" class="mono text-cyan-400 font-bold">85%</span>
+                </div>
+                <input id="slider-load" type="range" min="20" max="100" value="85" class="w-full accent-cyan-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+            </div>
+
+            <!-- Setpoint do Termostato -->
+            <div id="setpoint-control" class="opacity-50 pointer-events-none transition-opacity">
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300 font-medium">Setpoint Termostato (Liga)</span>
+                    <span id="setpoint-val" class="mono text-emerald-400 font-bold">36 °C</span>
+                </div>
+                <input id="slider-setpoint" type="range" min="28" max="48" value="36" class="w-full accent-emerald-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+            </div>
+        </div>
+
+        <!-- Controles de Câmera -->
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 shadow-2xl space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Vistas de Câmera</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" onclick="setCameraPreset('overview')" class="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg border border-slate-700 transition cursor-pointer">Geral</button>
+                <button type="button" onclick="setCameraPreset('inverter')" class="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg border border-slate-700 transition cursor-pointer">Inversor</button>
+                <button type="button" onclick="setCameraPreset('vortex')" class="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg border border-slate-700 transition cursor-pointer">Topo/Vortex</button>
+            </div>
+            <p class="text-[10px] text-slate-500 text-center">Arraste para girar • Scroll/Pinça para zoom • Botão direito para mover</p>
+        </div>
+    </aside>
+
+    <!-- Legenda de Cores Térmicas / Fluxo (Canto Inferior Esquerdo Desktop) -->
+    <div id="color-legend-box" class="hidden sm:flex fixed bottom-3 left-3 z-20 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-xl items-center gap-4 text-xs transition-opacity duration-200">
+        <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-sky-400 inline-block shadow shadow-sky-400/50"></span>
+            <span class="text-slate-300">Ar Comprimido / Filtrado</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-blue-500 inline-block shadow shadow-blue-500/50"></span>
+            <span class="text-slate-300">Ar Frio Vortex (~4°C)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-orange-500 inline-block shadow shadow-orange-500/50"></span>
+            <span class="text-slate-300">Exaustão Quente / Calor</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. VARIÁVEIS GLOBAIS E ESTADO DA SIMULAÇÃO
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let cabinetGroup, inverterGroup, vortexSystemGroup;
+        let inverterHeatsinkMat, inverterGlowMat, lcdScreenMesh, lcdContext, lcdTexture;
+        let thermostatLedMat, thermostatScreenCtx, thermostatScreenTex;
+        let valveStatusMat;
+
+        const simState = {
+            vortexInstalled: false,
+            vortexInstallProgress: 0,
+            inverterTemp: 66.0,
+            cabinetTemp: 44.0,
+            inverterLoad: 85,
+            thermostatSetpoint: 36.0,
+            thermostatClosed: false,
+            valveOpen: false,
+            showLabels: true,
+            time: 0
+        };
+
+        // Alvos suaves de câmera para os presets
+        const cameraAnim = {
+            active: false,
+            targetPos: new THREE.Vector3(3.4, 2.5, 10.6),
+            targetLook: new THREE.Vector3(0.2, 1.5, 0)
+        };
+
+        // Sistemas de Partículas
+        const particles = {
+            heatRising: [],
+            compressedAir: [],
+            coldAir: [],
+            hotExhaust: []
+        };
+
+        // Pontos de ancoragem para etiquetas 3D
+        const labelAnchors = [];
+
+        // =========================================================================
+        // 2. INICIALIZAÇÃO SEGURA DO THREE.JS
+        // =========================================================================
+        function getViewportSize() {
+            const container = document.getElementById('canvas-container');
+            const rect = container ? container.getBoundingClientRect() : { width: 0, height: 0 };
+            const w = Math.max(rect.width || 0, window.innerWidth || 0, document.documentElement.clientWidth || 0, 800);
+            const h = Math.max(rect.height || 0, window.innerHeight || 0, document.documentElement.clientHeight || 0, 600);
+            return { width: w, height: h };
+        }
+
+        function init() {
+            try {
+                if (typeof THREE === 'undefined') {
+                    throw new Error('Biblioteca Three.js não foi carregada.');
+                }
+
+                const container = document.getElementById('canvas-container');
+                const { width, height } = getViewportSize();
+
+                // Cena
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x0f172a);
+                scene.fog = new THREE.FogExp2(0x0f172a, 0.025);
+
+                // Câmera
+                camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+                camera.position.set(3.4, 2.5, 10.6);
+
+                // Renderizador
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(width, height);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.15;
+                container.innerHTML = '';
+                container.appendChild(renderer.domElement);
+
+                // Controles OrbitControls (com fallback caso necessário)
+                if (typeof THREE.OrbitControls === 'function') {
+                    controls = new THREE.OrbitControls(camera, renderer.domElement);
+                    controls.target.set(0.2, 1.5, 0);
+                    controls.enableDamping = true;
+                    controls.dampingFactor = 0.07;
+                    controls.minDistance = 4.0;
+                    controls.maxDistance = 20.0;
+                    controls.maxPolarAngle = Math.PI / 2 + 0.35;
+                    controls.addEventListener('start', () => {
+                        cameraAnim.active = false;
+                    });
+                    controls.update();
+                } else {
+                    camera.lookAt(0.2, 1.5, 0);
+                }
+
+                // Iluminação e Ambiente
+                setupLights();
+                buildFactoryFloor();
+
+                // Construção do Painel Elétrico BMW e do Sistema Vortex
+                buildElectricalCabinet();
+                buildVortexCoolingSystem();
+
+                // Partículas e Eventos
+                initParticleSystems();
+                setupInteractions();
+
+                // ResizeObserver + forçar ajuste após montagem
+                if (typeof ResizeObserver !== 'undefined') {
+                    const ro = new ResizeObserver(() => handleResize());
+                    ro.observe(container);
+                }
+                setTimeout(handleResize, 100);
+                setTimeout(handleResize, 500);
+
+                // Iniciar loop de animação
+                animate();
+            } catch (err) {
+                console.error('Erro na inicialização 3D:', err);
+                const errBox = document.getElementById('webgl-error');
+                const errMsg = document.getElementById('webgl-error-msg');
+                if (errBox && errMsg) {
+                    errMsg.textContent = err.message || 'Falha ao criar o ambiente 3D.';
+                    errBox.classList.remove('hidden');
+                }
+            }
+        }
+
+        function handleResize() {
+            if (!renderer || !camera) return;
+            const { width, height } = getViewportSize();
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // =========================================================================
+        // 3. ILUMINAÇÃO E AMBIENTE
+        // =========================================================================
+        function setupLights() {
+            const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.6);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xffffff, 1.15);
+            mainLight.position.set(7, 12, 9);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 2048;
+            mainLight.shadow.mapSize.height = 2048;
+            mainLight.shadow.camera.near = 1;
+            mainLight.shadow.camera.far = 30;
+            const d = 7;
+            mainLight.shadow.camera.left = -d;
+            mainLight.shadow.camera.right = d;
+            mainLight.shadow.camera.top = d;
+            mainLight.shadow.camera.bottom = -d;
+            scene.add(mainLight);
+
+            const interiorLight = new THREE.PointLight(0xfff7ed, 0.9, 8);
+            interiorLight.position.set(0.3, 1.8, 1.6);
+            scene.add(interiorLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+            rimLight.position.set(-8, 6, -5);
+            scene.add(rimLight);
+        }
+
+        function buildFactoryFloor() {
+            const floorGeo = new THREE.PlaneGeometry(40, 40);
+            const floorMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -2.2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(30, 30, 0x334155, 0x1e293b);
+            grid.position.y = -2.19;
+            scene.add(grid);
+        }
+
+        // =========================================================================
+        // 4. CONSTRUÇÃO DO PAINEL ELÉTRICO (BASEADO NA FOTO DA BMW)
+        // =========================================================================
+        function buildElectricalCabinet() {
+            cabinetGroup = new THREE.Group();
+            scene.add(cabinetGroup);
+
+            const outerGreyMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                roughness: 0.45,
+                metalness: 0.4
+            });
+            const innerOrangeMat = new THREE.MeshStandardMaterial({
+                color: 0xea580c,
+                roughness: 0.5,
+                metalness: 0.15
+            });
+            const backplateMetalMat = new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                roughness: 0.35,
+                metalness: 0.75
+            });
+
+            const W = 4.2, H = 5.4, D = 1.9, T = 0.12;
+
+            // Parede Traseira
+            const backOuter = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), outerGreyMat);
+            backOuter.position.set(0, 1.2, -D / 2);
+            backOuter.castShadow = true;
+            backOuter.receiveShadow = true;
+            cabinetGroup.add(backOuter);
+
+            const backInner = new THREE.Mesh(new THREE.BoxGeometry(W - T * 2, H - T * 2, 0.04), innerOrangeMat);
+            backInner.position.set(0, 1.2, -D / 2 + T / 2 + 0.02);
+            backInner.receiveShadow = true;
+            cabinetGroup.add(backInner);
+
+            // Parede Esquerda
+            const leftOuter = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), outerGreyMat);
+            leftOuter.position.set(-W / 2 + T / 2, 1.2, 0);
+            leftOuter.castShadow = true;
+            cabinetGroup.add(leftOuter);
+
+            const leftInner = new THREE.Mesh(new THREE.BoxGeometry(0.03, H - T * 2, D - T), innerOrangeMat);
+            leftInner.position.set(-W / 2 + T + 0.01, 1.2, 0.04);
+            cabinetGroup.add(leftInner);
+
+            // Parede Direita
+            const rightOuter = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), outerGreyMat);
+            rightOuter.position.set(W / 2 - T / 2, 1.2, 0);
+            rightOuter.castShadow = true;
+            cabinetGroup.add(rightOuter);
+
+            const rightInner = new THREE.Mesh(new THREE.BoxGeometry(0.03, H - T * 2, D - T), innerOrangeMat);
+            rightInner.position.set(W / 2 - T - 0.01, 1.2, 0.04);
+            cabinetGroup.add(rightInner);
+
+            // Teto do Gabinete
+            const topOuter = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, T + 0.06, D + 0.08), outerGreyMat);
+            topOuter.position.set(0, 1.2 + H / 2 - T / 2, 0.02);
+            topOuter.castShadow = true;
+            cabinetGroup.add(topOuter);
+
+            const topInner = new THREE.Mesh(new THREE.BoxGeometry(W - T * 2, 0.03, D - T), innerOrangeMat);
+            topInner.position.set(0, 1.2 + H / 2 - T - 0.01, 0.04);
+            cabinetGroup.add(topInner);
+
+            // Base do Gabinete
+            const bottomOuter = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), outerGreyMat);
+            bottomOuter.position.set(0, 1.2 - H / 2 + T / 2, 0);
+            bottomOuter.castShadow = true;
+            cabinetGroup.add(bottomOuter);
+
+            const bottomInner = new THREE.Mesh(new THREE.BoxGeometry(W - T * 2, 0.03, D - T), innerOrangeMat);
+            bottomInner.position.set(0, 1.2 - H / 2 + T + 0.01, 0.04);
+            bottomInner.receiveShadow = true;
+            cabinetGroup.add(bottomInner);
+
+            // Porta Aberta à Direita com dobradiças
+            const doorGroup = new THREE.Group();
+            doorGroup.position.set(W / 2, 1.2, D / 2);
+            doorGroup.rotation.y = 1.35;
+            const doorOuter = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.08), outerGreyMat);
+            doorOuter.position.set(-W / 2, 0, 0.04);
+            doorOuter.castShadow = true;
+            doorGroup.add(doorOuter);
+            const doorInner = new THREE.Mesh(new THREE.BoxGeometry(W - 0.16, H - 0.16, 0.03), innerOrangeMat);
+            doorInner.position.set(-W / 2, 0, -0.01);
+            doorGroup.add(doorInner);
+
+            // Dobradiças metálicas na porta
+            const hingeMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 });
+            [-2.0, 0, 2.0].forEach(hy => {
+                const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 12), hingeMat);
+                hinge.position.set(0, hy, 0.02);
+                doorGroup.add(hinge);
+            });
+            cabinetGroup.add(doorGroup);
+
+            // Placa de montagem metálica interna
+            const mountingPlate = new THREE.Mesh(new THREE.BoxGeometry(W - 0.45, H - 0.55, 0.05), backplateMetalMat);
+            mountingPlate.position.set(0, 1.2, -D / 2 + T + 0.06);
+            mountingPlate.receiveShadow = true;
+            cabinetGroup.add(mountingPlate);
+
+            // Prensa-cabos superiores
+            const glandMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+            [-1.3, -0.8, 0.6, 1.2].forEach(gx => {
+                const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.14, 16), glandMat);
+                gland.position.set(gx, 1.2 + H / 2 - T - 0.06, -0.2);
+                cabinetGroup.add(gland);
+            });
+
+            buildInverterUnit();
+            buildRightSideComponents();
+        }
+
+        function buildInverterUnit() {
+            inverterGroup = new THREE.Group();
+            inverterGroup.position.set(-0.92, 1.45, -0.45);
+            cabinetGroup.add(inverterGroup);
+
+            inverterHeatsinkMat = new THREE.MeshStandardMaterial({
+                color: 0xd1d5db,
+                emissive: 0xff2200,
+                emissiveIntensity: 0.35,
+                roughness: 0.35,
+                metalness: 0.7
+            });
+
+            inverterGlowMat = new THREE.MeshBasicMaterial({
+                color: 0xff3b00,
+                transparent: true,
+                opacity: 0.22
+            });
+
+            // Chassi principal e aletas de alumínio
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.75, 0.55), inverterHeatsinkMat);
+            chassis.castShadow = true;
+            chassis.receiveShadow = true;
+            inverterGroup.add(chassis);
+
+            for (let i = -6; i <= 6; i++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.65, 0.64), inverterHeatsinkMat);
+                fin.position.set(i * 0.11, 0, -0.04);
+                inverterGroup.add(fin);
+            }
+
+            // Aura térmica volumétrica
+            const thermalAura = new THREE.Mesh(new THREE.BoxGeometry(1.72, 2.9, 0.72), inverterGlowMat);
+            inverterGroup.add(thermalAura);
+
+            // Cabeçalho superior e etiqueta amarela de alta tensão
+            const topHeader = new THREE.Mesh(
+                new THREE.BoxGeometry(1.56, 0.45, 0.58),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.6, roughness: 0.3 })
+            );
+            topHeader.position.set(0, 1.15, 0.02);
+            inverterGroup.add(topHeader);
+
+            const warningSticker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.65, 0.24, 0.02),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+            );
+            warningSticker.position.set(-0.2, 1.15, 0.32);
+            inverterGroup.add(warningSticker);
+
+            // Régua de controle azul/cinza
+            const controlSlot = new THREE.Mesh(
+                new THREE.BoxGeometry(1.52, 0.35, 0.56),
+                new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 })
+            );
+            controlSlot.position.set(0, 0.55, 0.03);
+            inverterGroup.add(controlSlot);
+
+            // Dois grandes capacitores/cilindros pretos à esquerda
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3, metalness: 0.2 });
+            const capRingMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.8, roughness: 0.2 });
+
+            [-0.12, -0.78].forEach(cy => {
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.72, 24), capMat);
+                cap.rotation.z = Math.PI / 2;
+                cap.position.set(-0.34, cy, 0.36);
+                cap.castShadow = true;
+                inverterGroup.add(cap);
+
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.06, 24), capRingMat);
+                ring.rotation.z = Math.PI / 2;
+                ring.position.set(-0.15, cy, 0.36);
+                inverterGroup.add(ring);
+            });
+
+            // Barramento de cobre
+            const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+            const busbar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.06), copperMat);
+            busbar.position.set(0.32, -0.52, 0.38);
+            inverterGroup.add(busbar);
+
+            // Placa eletrônica verde frontal com display LCD verde
+            const pcbMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 });
+            const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.05), pcbMat);
+            pcb.position.set(0.34, -0.25, 0.46);
+            inverterGroup.add(pcb);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            lcdContext = canvas.getContext('2d');
+            lcdTexture = new THREE.CanvasTexture(canvas);
+
+            const lcdMat = new THREE.MeshBasicMaterial({ map: lcdTexture });
+            lcdScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.2), lcdMat);
+            lcdScreenMesh.position.set(0.3, -0.22, 0.49);
+            inverterGroup.add(lcdScreenMesh);
+
+            // Seccionadora inferior
+            const lowerBlock = new THREE.Mesh(
+                new THREE.BoxGeometry(1.15, 0.55, 0.48),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+            );
+            lowerBlock.position.set(-0.65, -0.45, -0.42);
+            cabinetGroup.add(lowerBlock);
+
+            addLabelAnchor('inverter', 'Inversor Principal (Fonte de Calor)', new THREE.Vector3(-0.95, 2.35, 0.25), 'label-hot');
+        }
+
+        function buildRightSideComponents() {
+            const rightGroup = new THREE.Group();
+            cabinetGroup.add(rightGroup);
+
+            // Contator principal superior direito
+            const contactorBody = new THREE.Mesh(
+                new THREE.BoxGeometry(0.75, 0.85, 0.55),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+            );
+            contactorBody.position.set(0.65, 2.75, -0.5);
+            contactorBody.castShadow = true;
+            rightGroup.add(contactorBody);
+
+            const contactorCoil = new THREE.Mesh(
+                new THREE.BoxGeometry(0.55, 0.35, 0.6),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+            );
+            contactorCoil.position.set(0.65, 2.85, -0.48);
+            rightGroup.add(contactorCoil);
+
+            // Módulo lateral direito cinza
+            const sideDrive = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 1.35, 0.72),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45, metalness: 0.3 })
+            );
+            sideDrive.position.set(1.72, 1.55, -0.15);
+            sideDrive.castShadow = true;
+            rightGroup.add(sideDrive);
+
+            // Trilho DIN com bornes
+            const railBornes = new THREE.Mesh(
+                new THREE.BoxGeometry(1.25, 0.42, 0.32),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
+            );
+            railBornes.position.set(0.85, 1.45, -0.62);
+            rightGroup.add(railBornes);
+
+            // Switch Ethernet azul
+            const blueSwitch = new THREE.Mesh(
+                new THREE.BoxGeometry(0.26, 0.68, 0.42),
+                new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 })
+            );
+            blueSwitch.position.set(0.45, 0.55, -0.55);
+            rightGroup.add(blueSwitch);
+
+            // Fonte de alimentação branca
+            const psu = new THREE.Mesh(
+                new THREE.BoxGeometry(0.38, 0.75, 0.48),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+            );
+            psu.position.set(0.85, 0.55, -0.52);
+            rightGroup.add(psu);
+
+            // Relé de segurança verde
+            const greenModule = new THREE.Mesh(
+                new THREE.BoxGeometry(0.48, 0.52, 0.48),
+                new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 })
+            );
+            greenModule.position.set(1.38, 0.68, -0.48);
+            rightGroup.add(greenModule);
+
+            // Relés amarelos de segurança inferiores
+            const yellowRelay = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 0.28, 0.35),
+                new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 })
+            );
+            yellowRelay.position.set(1.25, -0.35, -0.52);
+            rightGroup.add(yellowRelay);
+
+            // Botoeira na base
+            const buttonBox = new THREE.Mesh(
+                new THREE.BoxGeometry(1.55, 0.35, 0.62),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.4 })
+            );
+            buttonBox.position.set(0.95, -1.15, 0.15);
+            rightGroup.add(buttonBox);
+
+            // Botão de Emergência Vermelho Cogumelo com base amarela
+            const estopBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.14, 0.06, 20),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+            );
+            estopBase.position.set(0.42, -0.95, 0.18);
+            rightGroup.add(estopBase);
+
+            const estopCap = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.13, 0.1, 0.12, 20),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 })
+            );
+            estopCap.position.set(0.42, -0.88, 0.18);
+            rightGroup.add(estopCap);
+
+            // Botões verdes, vermelhos e chaves seletoras
+            const btnColors = [0x16a34a, 0x2563eb, 0xdc2626, 0xeab308, 0xdc2626];
+            btnColors.forEach((col, idx) => {
+                const btn = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.08, 0.08, 16),
+                    new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 })
+                );
+                btn.position.set(0.72 + idx * 0.21, -0.94, 0.22);
+                rightGroup.add(btn);
+            });
+
+            // Chaves seletoras
+            [0.72, 1.14].forEach(sx => {
+                const selector = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.04, 0.1, 0.12),
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+                );
+                selector.position.set(sx, -0.89, 0.06);
+                rightGroup.add(selector);
+            });
+
+            // Chicotes de cabos
+            const cableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+            const greenCableMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5 });
+
+            const mainCableCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.9, 3.6, -0.1),
+                new THREE.Vector3(-0.2, 2.2, 0.25),
+                new THREE.Vector3(0.05, 0.4, 0.32),
+                new THREE.Vector3(-0.3, -1.1, 0.15)
+            ]);
+            const mainCable = new THREE.Mesh(new THREE.TubeGeometry(mainCableCurve, 32, 0.065, 10, false), cableMat);
+            rightGroup.add(mainCable);
+
+            const groundCableCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.2, 3.5, -0.2),
+                new THREE.Vector3(1.55, 2.8, 0.1),
+                new THREE.Vector3(1.85, 0.5, 0.35),
+                new THREE.Vector3(1.1, -1.25, 0.48)
+            ]);
+            const groundCable = new THREE.Mesh(new THREE.TubeGeometry(groundCableCurve, 32, 0.03, 8, false), greenCableMat);
+            rightGroup.add(groundCable);
+        }
+
+        // =========================================================================
+        // 5. CONSTRUÇÃO DO SISTEMA VORTEX COMPLETO
+        // =========================================================================
+        function buildVortexCoolingSystem() {
+            vortexSystemGroup = new THREE.Group();
+            vortexSystemGroup.visible = false;
+            vortexSystemGroup.scale.set(0.01, 0.01, 0.01);
+            scene.add(vortexSystemGroup);
+
+            const brushedSteelMat = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                metalness: 0.85,
+                roughness: 0.22
+            });
+            const darkMetalMat = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                metalness: 0.7,
+                roughness: 0.35
+            });
+            const brassMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                metalness: 0.8,
+                roughness: 0.28
+            });
+            const blueCapMat = new THREE.MeshStandardMaterial({
+                color: 0x1d4ed8,
+                roughness: 0.3,
+                metalness: 0.2
+            });
+
+            const vx = -0.65;
+            const vyTop = 3.92;
+            const vz = -0.15;
+
+            // A) TUBO VORTEX VERTICAL
+            const vortexTubeGroup = new THREE.Group();
+            vortexTubeGroup.position.set(vx, vyTop, vz);
+            vortexSystemGroup.add(vortexTubeGroup);
+
+            const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.18, 24), darkMetalMat);
+            flange.position.y = 0.09;
+            vortexTubeGroup.add(flange);
+
+            const generatorChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.34, 24), brushedSteelMat);
+            generatorChamber.position.y = 0.35;
+            vortexTubeGroup.add(generatorChamber);
+
+            const hotTube = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 1.55, 24), brushedSteelMat);
+            hotTube.position.y = 1.25;
+            hotTube.castShadow = true;
+            vortexTubeGroup.add(hotTube);
+
+            // Furos radiais de exaustão de ar quente
+            const holeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            for (let a = 0; a < 8; a++) {
+                const angle = (a / 8) * Math.PI * 2;
+                const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.44, 12), holeMat);
+                hole.rotation.z = Math.PI / 2;
+                hole.rotation.y = angle;
+                hole.position.y = 0.78;
+                vortexTubeGroup.add(hole);
+            }
+
+            const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.08, 24), darkMetalMat);
+            topCap.position.y = 2.04;
+            vortexTubeGroup.add(topCap);
+
+            // B) MANGUEIRA FLEXÍVEL INTERNA DE AR FRIO (~4°C)
+            const coldHoseMat = new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                roughness: 0.25,
+                metalness: 0.1,
+                transmission: 0.35,
+                transparent: true,
+                opacity: 0.9
+            });
+
+            const innerFitting = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 16), darkMetalMat);
+            innerFitting.position.set(vx, vyTop - 0.18, vz);
+            vortexSystemGroup.add(innerFitting);
+
+            const hoseCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(vx, vyTop - 0.26, vz),
+                new THREE.Vector3(vx, vyTop - 0.65, vz + 0.12),
+                new THREE.Vector3(vx - 0.35, vyTop - 0.85, vz + 0.28),
+                new THREE.Vector3(vx - 0.65, vyTop - 0.55, vz + 0.35),
+                new THREE.Vector3(-1.35, 3.15, 0.22),
+                new THREE.Vector3(-1.35, 2.75, 0.22)
+            ]);
+            const coldHoseMesh = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 40, 0.085, 14, false), coldHoseMat);
+            vortexSystemGroup.add(coldHoseMesh);
+
+            const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.28, 16), darkMetalMat);
+            nozzle.position.set(-1.35, 2.62, 0.22);
+            vortexSystemGroup.add(nozzle);
+
+            // C) LINHA DE AR COMPRIMIDO, VÁLVULA SOLENOIDE E FILTRO COALESCENTE
+            const pipeVortexToValve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.35, 16), brushedSteelMat);
+            pipeVortexToValve.rotation.z = Math.PI / 2;
+            pipeVortexToValve.position.set(vx + 0.78, vyTop + 0.45, vz);
+            vortexSystemGroup.add(pipeVortexToValve);
+
+            // Válvula Solenoide
+            const valveGroup = new THREE.Group();
+            valveGroup.position.set(vx + 1.55, vyTop + 0.45, vz);
+            vortexSystemGroup.add(valveGroup);
+
+            const valveBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.42, 18), brushedSteelMat);
+            valveGroup.add(valveBody);
+
+            const solenoidStem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.25, 16), darkMetalMat);
+            solenoidStem.position.y = 0.3;
+            valveGroup.add(solenoidStem);
+
+            const solenoidCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.36, 20), blueCapMat);
+            solenoidCoil.rotation.z = Math.PI / 2;
+            solenoidCoil.position.y = 0.52;
+            valveGroup.add(solenoidCoil);
+
+            valveStatusMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const valveLed = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), valveStatusMat);
+            valveLed.position.set(0, 0.52, 0.21);
+            valveGroup.add(valveLed);
+
+            const pipeFilterToValve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.25, 16), brushedSteelMat);
+            pipeFilterToValve.rotation.z = Math.PI / 2;
+            pipeFilterToValve.position.set(vx + 2.25, vyTop + 0.45, vz);
+            vortexSystemGroup.add(pipeFilterToValve);
+
+            // Filtro Coalescente / Regulador antes do Vortex
+            const filterGroup = new THREE.Group();
+            filterGroup.position.set(vx + 2.95, vyTop + 0.35, vz);
+            vortexSystemGroup.add(filterGroup);
+
+            // Suporte metálico de fixação do filtro
+            const filterBracket = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.36, 0.1), darkMetalMat);
+            filterBracket.position.set(0, 0.05, -0.2);
+            filterGroup.add(filterBracket);
+
+            const filterHead = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.38), darkMetalMat);
+            filterHead.position.y = 0.1;
+            filterGroup.add(filterHead);
+
+            // Manômetro frontal
+            const gaugeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), brushedSteelMat);
+            gaugeBody.rotation.x = Math.PI / 2;
+            gaugeBody.position.set(0, 0.1, 0.22);
+            filterGroup.add(gaugeBody);
+
+            const gaugeFace = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+            gaugeFace.position.set(0, 0.1, 0.262);
+            filterGroup.add(gaugeFace);
+
+            const filterCartridge = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.11, 0.11, 0.48, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.7 })
+            );
+            filterCartridge.position.y = -0.28;
+            filterGroup.add(filterCartridge);
+
+            const filterBowlMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.45,
+                roughness: 0.1,
+                metalness: 0.1
+            });
+            const filterBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.58, 20), filterBowlMat);
+            filterBowl.position.y = -0.32;
+            filterGroup.add(filterBowl);
+
+            const drainValve = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.14, 12), brassMat);
+            drainValve.position.y = -0.66;
+            filterGroup.add(drainValve);
+
+            const supplyPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.35, 16), brushedSteelMat);
+            supplyPipe.rotation.z = Math.PI / 2;
+            supplyPipe.position.set(vx + 3.75, vyTop + 0.45, vz);
+            vortexSystemGroup.add(supplyPipe);
+
+            // D) TERMOSTATO INTERNO E CABO DE CONTROLE
+            const thermostatGroup = new THREE.Group();
+            thermostatGroup.position.set(1.52, 2.45, 0.35);
+            vortexSystemGroup.add(thermostatGroup);
+
+            const thermoBody = new THREE.Mesh(
+                new THREE.BoxGeometry(0.36, 0.52, 0.26),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+            );
+            thermoBody.castShadow = true;
+            thermostatGroup.add(thermoBody);
+
+            const tCanvas = document.createElement('canvas');
+            tCanvas.width = 128;
+            tCanvas.height = 128;
+            thermostatScreenCtx = tCanvas.getContext('2d');
+            thermostatScreenTex = new THREE.CanvasTexture(tCanvas);
+
+            const thermoScreen = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.24, 0.24),
+                new THREE.MeshBasicMaterial({ map: thermostatScreenTex })
+            );
+            thermoScreen.position.set(0, 0.08, 0.135);
+            thermostatGroup.add(thermoScreen);
+
+            thermostatLedMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+            const thermoLed = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 12), thermostatLedMat);
+            thermoLed.position.set(0, -0.14, 0.135);
+            thermostatGroup.add(thermoLed);
+
+            const controlWireCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(1.52, 2.71, 0.35),
+                new THREE.Vector3(1.85, 3.15, 0.35),
+                new THREE.Vector3(2.15, 3.45, 0.15),
+                new THREE.Vector3(2.15, 4.45, vz),
+                new THREE.Vector3(vx + 1.55, vyTop + 0.98, vz)
+            ]);
+            const controlWire = new THREE.Mesh(
+                new THREE.TubeGeometry(controlWireCurve, 36, 0.024, 8, false),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+            );
+            vortexSystemGroup.add(controlWire);
+
+            // Rótulos 3D dos componentes do sistema Vortex
+            addLabelAnchor('vortex', 'Tubo Vortex (Exaustão Quente Topo)', new THREE.Vector3(vx, vyTop + 1.45, vz), 'label-hot', true);
+            addLabelAnchor('valve', 'Válvula Solenoide', new THREE.Vector3(vx + 1.55, vyTop + 1.15, vz), 'label-cold', true);
+            addLabelAnchor('filter', 'Filtro Coalescente (Pré-Vortex)', new THREE.Vector3(vx + 2.95, vyTop + 0.85, vz), 'label-cold', true);
+            addLabelAnchor('hose', 'Jato de Ar Frio (~4°C)', new THREE.Vector3(-1.35, 2.55, 0.35), 'label-cold', true);
+            addLabelAnchor('thermostat', 'Termostato Interno', new THREE.Vector3(1.52, 2.85, 0.45), 'label-cold', true);
+        }
+
+        // =========================================================================
+        // 6. SISTEMA DE PARTÍCULAS TÉRMICAS E DE FLUXO DE AR
+        // =========================================================================
+        function initParticleSystems() {
+            const sphereGeo = new THREE.SphereGeometry(0.042, 8, 8);
+
+            // Calor subindo do inversor
+            const heatMat = new THREE.MeshBasicMaterial({ color: 0xff4500, transparent: true, opacity: 0.8 });
+            for (let i = 0; i < 45; i++) {
+                const p = new THREE.Mesh(sphereGeo, heatMat.clone());
+                resetHeatParticle(p, true);
+                scene.add(p);
+                particles.heatRising.push(p);
+            }
+
+            // Ar comprimido na linha superior
+            const compMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+            for (let i = 0; i < 36; i++) {
+                const p = new THREE.Mesh(sphereGeo, compMat);
+                p.userData = { progress: i / 36 };
+                vortexSystemGroup.add(p);
+                particles.compressedAir.push(p);
+            }
+
+            // Ar frio descendo sobre o inversor
+            const coldMat = new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.88 });
+            for (let i = 0; i < 55; i++) {
+                const p = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), coldMat.clone());
+                resetColdParticle(p, true);
+                vortexSystemGroup.add(p);
+                particles.coldAir.push(p);
+            }
+
+            // Exaustão quente saindo pelos furos superiores do Vortex
+            const hotExMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 });
+            for (let i = 0; i < 40; i++) {
+                const p = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), hotExMat.clone());
+                resetHotExhaustParticle(p, true);
+                vortexSystemGroup.add(p);
+                particles.hotExhaust.push(p);
+            }
+        }
+
+        function resetHeatParticle(p, randomY = false) {
+            p.position.set(
+                -0.92 + (Math.random() - 0.5) * 1.4,
+                randomY ? (0.4 + Math.random() * 2.8) : 0.35,
+                -0.2 + (Math.random() - 0.5) * 0.6
+            );
+            p.userData.speed = 0.012 + Math.random() * 0.014;
+            p.userData.wobble = Math.random() * Math.PI * 2;
+        }
+
+        function resetColdParticle(p, randomLife = false) {
+            p.position.set(
+                -1.35 + (Math.random() - 0.5) * 0.14,
+                2.52,
+                0.22 + (Math.random() - 0.5) * 0.14
+            );
+            p.userData.vx = (Math.random() - 0.35) * 0.018;
+            p.userData.vy = -(0.025 + Math.random() * 0.02);
+            p.userData.vz = (Math.random() - 0.6) * 0.015;
+            p.userData.life = randomLife ? Math.random() : 1.0;
+        }
+
+        function resetHotExhaustParticle(p, randomLife = false) {
+            const vx = -0.65, vy = 3.92 + 0.78, vz = -0.15;
+            const angle = Math.random() * Math.PI * 2;
+            p.position.set(
+                vx + Math.cos(angle) * 0.22,
+                vy + (Math.random() - 0.5) * 0.08,
+                vz + Math.sin(angle) * 0.22
+            );
+            const radialSpeed = 0.018 + Math.random() * 0.014;
+            p.userData.vx = Math.cos(angle) * radialSpeed;
+            p.userData.vy = 0.015 + Math.random() * 0.015;
+            p.userData.vz = Math.sin(angle) * radialSpeed;
+            p.userData.life = randomLife ? Math.random() : 1.0;
+        }
+
+        // =========================================================================
+        // 7. RÓTULOS 3D FLUTUANTES
+        // =========================================================================
+        function addLabelAnchor(id, text, worldPos, extraClass = '', onlyWhenVortex = false) {
+            const el = document.createElement('div');
+            el.className = `label-3d ${extraClass}`;
+            el.textContent = text;
+            document.getElementById('labels-container').appendChild(el);
+            labelAnchors.push({ id, text, worldPos, el, onlyWhenVortex });
+        }
+
+        function updateLabels3D() {
+            const { width, height } = getViewportSize();
+            const widthHalf = width / 2;
+            const heightHalf = height / 2;
+
+            labelAnchors.forEach(item => {
+                if (!simState.showLabels || (item.onlyWhenVortex && !simState.vortexInstalled)) {
+                    item.el.style.opacity = '0';
+                    return;
+                }
+
+                const pos = item.worldPos.clone();
+                pos.project(camera);
+
+                if (pos.z > 1) {
+                    item.el.style.opacity = '0';
+                    return;
+                }
+
+                const x = (pos.x * widthHalf) + widthHalf;
+                const y = -(pos.y * heightHalf) + heightHalf;
+
+                item.el.style.opacity = '1';
+                item.el.style.left = `${x}px`;
+                item.el.style.top = `${y}px`;
+            });
+        }
+
+        // =========================================================================
+        // 8. LÓGICA TÉRMICA E TELEMETRIA
+        // =========================================================================
+        function updateThermalSimulation(dt) {
+            simState.time += dt;
+
+            const heatGeneration = (simState.inverterLoad / 100) * 3.8;
+
+            // Controle automático pelo termostato interno com histerese
+            if (simState.vortexInstalled) {
+                if (simState.cabinetTemp >= simState.thermostatSetpoint) {
+                    simState.thermostatClosed = true;
+                } else if (simState.cabinetTemp <= simState.thermostatSetpoint - 4.5) {
+                    simState.thermostatClosed = false;
+                }
+                simState.valveOpen = simState.thermostatClosed;
+            } else {
+                simState.thermostatClosed = false;
+                simState.valveOpen = false;
+            }
+
+            const coolingPower = simState.valveOpen ? 6.4 : 0.0;
+            const ambientTemp = 26.0;
+
+            const passiveLossInv = (simState.inverterTemp - simState.cabinetTemp) * 0.08;
+            simState.inverterTemp += (heatGeneration - passiveLossInv - coolingPower * 1.15) * dt;
+            simState.inverterTemp = Math.max(24.0, Math.min(92.0, simState.inverterTemp));
+
+            const heatTransferToCabinet = (simState.inverterTemp - simState.cabinetTemp) * 0.14;
+            const cabinetPassiveLoss = (simState.cabinetTemp - ambientTemp) * 0.06;
+            const cabinetActiveCooling = simState.valveOpen ? 3.2 : 0.0;
+            simState.cabinetTemp += (heatTransferToCabinet - cabinetPassiveLoss - cabinetActiveCooling) * dt;
+            simState.cabinetTemp = Math.max(22.0, Math.min(68.0, simState.cabinetTemp));
+
+            // Brilho térmico pulsante no dissipador do inversor
+            const heatFactor = Math.max(0, Math.min(1, (simState.inverterTemp - 35) / 45));
+            const pulse = 0.85 + 0.15 * Math.sin(simState.time * 5.0);
+            inverterHeatsinkMat.emissiveIntensity = heatFactor * 0.95 * pulse;
+            inverterHeatsinkMat.color.setHSL(0.06 * (1 - heatFactor), 0.15 + heatFactor * 0.55, 0.78 - heatFactor * 0.28);
+            inverterGlowMat.opacity = heatFactor * 0.34 * pulse;
+
+            updateDisplays();
+
+            // Animação de instalação do Kit Vortex
+            if (simState.vortexInstalled && simState.vortexInstallProgress < 1) {
+                simState.vortexInstallProgress = Math.min(1, simState.vortexInstallProgress + dt * 2.5);
+                vortexSystemGroup.visible = true;
+                const s = easeOutBack(simState.vortexInstallProgress);
+                vortexSystemGroup.scale.set(s, s, s);
+            } else if (!simState.vortexInstalled && simState.vortexInstallProgress > 0) {
+                simState.vortexInstallProgress = Math.max(0, simState.vortexInstallProgress - dt * 3.0);
+                const s = Math.max(0.001, simState.vortexInstallProgress);
+                vortexSystemGroup.scale.set(s, s, s);
+                if (simState.vortexInstallProgress <= 0.01) {
+                    vortexSystemGroup.visible = false;
+                }
+            }
+
+            if (valveStatusMat) {
+                valveStatusMat.color.setHex(simState.valveOpen ? 0x22c55e : 0xef4444);
+            }
+            if (thermostatLedMat) {
+                thermostatLedMat.color.setHex(simState.thermostatClosed ? 0x22c55e : 0x64748b);
+            }
+
+            updateParticles();
+            updateHUD();
+        }
+
+        function easeOutBack(x) {
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        }
+
+        function updateDisplays() {
+            if (lcdContext) {
+                lcdContext.fillStyle = simState.inverterTemp > 60 ? '#451a03' : '#14532d';
+                lcdContext.fillRect(0, 0, 256, 128);
+                lcdContext.fillStyle = simState.inverterTemp > 60 ? '#fbbf24' : '#4ade80';
+                lcdContext.font = 'bold 26px monospace';
+                lcdContext.fillText(`DRV: ${simState.inverterTemp.toFixed(1)} C`, 16, 48);
+                lcdContext.font = '20px monospace';
+                lcdContext.fillText(simState.inverterTemp > 65 ? 'WARN: OVERTEMP!' : 'STATUS: READY', 16, 92);
+                lcdTexture.needsUpdate = true;
+            }
+
+            if (thermostatScreenCtx && simState.vortexInstalled) {
+                thermostatScreenCtx.fillStyle = '#0f172a';
+                thermostatScreenCtx.fillRect(0, 0, 128, 128);
+                thermostatScreenCtx.fillStyle = simState.thermostatClosed ? '#38bdf8' : '#34d399';
+                thermostatScreenCtx.font = 'bold 30px monospace';
+                thermostatScreenCtx.fillText(`${simState.cabinetTemp.toFixed(1)}°`, 18, 56);
+                thermostatScreenCtx.font = '18px monospace';
+                thermostatScreenCtx.fillStyle = '#94a3b8';
+                thermostatScreenCtx.fillText(`SET:${simState.thermostatSetpoint}°`, 18, 95);
+                thermostatScreenTex.needsUpdate = true;
+            }
+        }
+
+        function updateParticles() {
+            const heatIntensity = Math.max(0, (simState.inverterTemp - 36) / 45);
+
+            particles.heatRising.forEach(p => {
+                if (heatIntensity < 0.08) {
+                    p.visible = false;
+                    return;
+                }
+                p.visible = true;
+                p.position.y += p.userData.speed * (0.6 + heatIntensity);
+                p.position.x += Math.sin(simState.time * 4 + p.userData.wobble) * 0.004;
+                p.material.opacity = heatIntensity * 0.75;
+                if (p.position.y > 3.55) {
+                    resetHeatParticle(p, false);
+                }
+            });
+
+            const airActive = simState.vortexInstalled && simState.valveOpen;
+
+            particles.compressedAir.forEach(p => {
+                p.visible = simState.vortexInstalled;
+                if (!simState.vortexInstalled) return;
+
+                const maxProg = simState.valveOpen ? 1.0 : 0.62;
+                if (simState.valveOpen || p.userData.progress < maxProg) {
+                    p.userData.progress += 0.014;
+                    if (p.userData.progress > maxProg) {
+                        p.userData.progress = simState.valveOpen ? 0.0 : maxProg;
+                    }
+                }
+
+                const startX = 3.7, endX = -0.65;
+                const x = startX + (endX - startX) * p.userData.progress;
+                p.position.set(x, 3.92 + 0.45, -0.15);
+            });
+
+            particles.coldAir.forEach(p => {
+                p.visible = airActive;
+                if (!airActive) return;
+
+                p.position.x += p.userData.vx;
+                p.position.y += p.userData.vy;
+                p.position.z += p.userData.vz;
+                p.userData.life -= 0.022;
+                p.material.opacity = Math.max(0, p.userData.life * 0.85);
+
+                if (p.userData.life <= 0 || p.position.y < 0.5) {
+                    resetColdParticle(p, false);
+                }
+            });
+
+            particles.hotExhaust.forEach(p => {
+                p.visible = airActive;
+                if (!airActive) return;
+
+                p.position.x += p.userData.vx;
+                p.position.y += p.userData.vy;
+                p.position.z += p.userData.vz;
+                p.userData.life -= 0.025;
+                p.material.opacity = Math.max(0, p.userData.life * 0.9);
+
+                if (p.userData.life <= 0) {
+                    resetHotExhaustParticle(p, false);
+                }
+            });
+        }
+
+        function updateHUD() {
+            const invEl = document.getElementById('temp-inverter-val');
+            const invBar = document.getElementById('temp-inverter-bar');
+            const cabEl = document.getElementById('temp-cabinet-val');
+            const vorOutEl = document.getElementById('temp-vortex-out');
+            const badge = document.getElementById('alert-badge');
+
+            if (invEl) invEl.textContent = `${simState.inverterTemp.toFixed(1)} °C`;
+            if (cabEl) cabEl.textContent = `${simState.cabinetTemp.toFixed(1)} °C`;
+
+            if (invBar) {
+                const pct = Math.min(100, Math.max(5, ((simState.inverterTemp - 20) / 70) * 100));
+                invBar.style.width = `${pct}%`;
+            }
+
+            if (invEl && badge) {
+                if (simState.inverterTemp >= 60) {
+                    invEl.className = 'mono text-base font-bold text-red-400';
+                    badge.textContent = 'SOBREAQUECENDO';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse';
+                } else if (simState.inverterTemp >= 45) {
+                    invEl.className = 'mono text-base font-bold text-amber-400';
+                    badge.textContent = 'RESFRIANDO...';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                } else {
+                    invEl.className = 'mono text-base font-bold text-emerald-400';
+                    badge.textContent = 'TEMP. CONTROLADA';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                }
+            }
+
+            if (simState.vortexInstalled) {
+                document.getElementById('status-filter').textContent = 'Ativo (Ar Limpo/Seco)';
+                document.getElementById('status-filter').className = 'font-semibold text-emerald-400';
+
+                if (simState.thermostatClosed) {
+                    document.getElementById('status-thermostat').textContent = `Fechado (≥${simState.thermostatSetpoint}°C)`;
+                    document.getElementById('status-thermostat').className = 'font-semibold text-cyan-400';
+                    document.getElementById('status-valve').textContent = 'ABERTA (Soprando)';
+                    document.getElementById('status-valve').className = 'font-semibold text-cyan-400';
+                    vorOutEl.textContent = '4.2 °C';
+                    vorOutEl.className = 'mono text-sm font-bold text-cyan-400 mt-0.5';
+                } else {
+                    document.getElementById('status-thermostat').textContent = 'Aberto (Em espera)';
+                    document.getElementById('status-thermostat').className = 'font-semibold text-emerald-400';
+                    document.getElementById('status-valve').textContent = 'FECHADA (Economia)';
+                    document.getElementById('status-valve').className = 'font-semibold text-slate-400';
+                    vorOutEl.textContent = 'Standby';
+                    vorOutEl.className = 'mono text-sm font-bold text-slate-400 mt-0.5';
+                }
+            } else {
+                document.getElementById('status-thermostat').textContent = 'Não Instalado';
+                document.getElementById('status-thermostat').className = 'font-semibold text-slate-500';
+                document.getElementById('status-valve').textContent = 'Offline';
+                document.getElementById('status-valve').className = 'font-semibold text-slate-500';
+                document.getElementById('status-filter').textContent = 'Offline';
+                document.getElementById('status-filter').className = 'font-semibold text-slate-500';
+                vorOutEl.textContent = '-- °C';
+                vorOutEl.className = 'mono text-sm font-bold text-slate-500 mt-0.5';
+            }
+        }
+
+        // =========================================================================
+        // 9. INTERAÇÕES DE INTERFACE E CÂMERA
+        // =========================================================================
+        function setupInteractions() {
+            const btnToggle = document.getElementById('btn-toggle-vortex');
+            const btnText = document.getElementById('btn-text');
+            const btnIcon = document.getElementById('btn-icon');
+            const installStatus = document.getElementById('install-status');
+            const setpointCtrl = document.getElementById('setpoint-control');
+
+            btnToggle.addEventListener('click', () => {
+                simState.vortexInstalled = !simState.vortexInstalled;
+
+                if (simState.vortexInstalled) {
+                    btnText.textContent = 'Remover Sistema Vortex';
+                    btnToggle.className = 'w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:scale-[0.99] transition-all shadow-lg border border-rose-400/30 flex items-center justify-center gap-2 cursor-pointer';
+                    btnIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>';
+                    installStatus.classList.remove('hidden');
+                    setpointCtrl.classList.remove('opacity-50', 'pointer-events-none');
+                    setCameraPreset('vortex');
+                } else {
+                    btnText.textContent = 'Instalar Sistema Vortex';
+                    btnToggle.className = 'w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-[0.99] transition-all shadow-lg shadow-cyan-950/50 border border-cyan-400/30 flex items-center justify-center gap-2 cursor-pointer';
+                    btnIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>';
+                    installStatus.classList.add('hidden');
+                    setpointCtrl.classList.add('opacity-50', 'pointer-events-none');
+                }
+            });
+
+            document.getElementById('slider-load').addEventListener('input', (e) => {
+                simState.inverterLoad = parseInt(e.target.value, 10);
+                document.getElementById('load-val').textContent = `${simState.inverterLoad}%`;
+            });
+
+            document.getElementById('slider-setpoint').addEventListener('input', (e) => {
+                simState.thermostatSetpoint = parseInt(e.target.value, 10);
+                document.getElementById('setpoint-val').textContent = `${simState.thermostatSetpoint} °C`;
+            });
+
+            const btnToggleLegends = document.getElementById('btn-toggle-legends');
+            const btnLegendsText = document.getElementById('btn-legends-text');
+            const btnLegendsIcon = document.getElementById('btn-legends-icon');
+            const colorLegendBox = document.getElementById('color-legend-box');
+
+            btnToggleLegends.addEventListener('click', () => {
+                simState.showLabels = !simState.showLabels;
+                if (simState.showLabels) {
+                    btnLegendsText.textContent = 'Ocultar Legendas';
+                    btnLegendsIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>';
+                    colorLegendBox.classList.remove('sm:hidden');
+                    colorLegendBox.classList.add('sm:flex');
+                } else {
+                    btnLegendsText.textContent = 'Mostrar Legendas';
+                    btnLegendsIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>';
+                    colorLegendBox.classList.remove('sm:flex');
+                    colorLegendBox.classList.add('sm:hidden');
+                }
+            });
+
+            window.addEventListener('resize', handleResize);
+        }
+
+        window.setCameraPreset = function(preset) {
+            if (preset === 'overview') {
+                cameraAnim.targetPos.set(3.4, 2.5, 10.6);
+                cameraAnim.targetLook.set(0.2, 1.5, 0);
+            } else if (preset === 'inverter') {
+                cameraAnim.targetPos.set(-0.1, 1.7, 6.2);
+                cameraAnim.targetLook.set(-0.85, 1.5, 0);
+            } else if (preset === 'vortex') {
+                cameraAnim.targetPos.set(3.1, 4.9, 8.2);
+                cameraAnim.targetLook.set(0.65, 3.1, 0);
+            }
+            cameraAnim.active = true;
+        };
+
+        // =========================================================================
+        // 10. LOOP PRINCIPAL DE ANIMAÇÃO
+        // =========================================================================
+        let lastTime = performance.now();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const now = performance.now();
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            updateThermalSimulation(dt);
+
+            if (cameraAnim.active) {
+                camera.position.lerp(cameraAnim.targetPos, 0.08);
+                if (controls) {
+                    controls.target.lerp(cameraAnim.targetLook, 0.08);
+                    controls.update();
+                } else {
+                    camera.lookAt(cameraAnim.targetLook);
+                }
+                if (camera.position.distanceTo(cameraAnim.targetPos) < 0.05) {
+                    cameraAnim.active = false;
+                }
+            } else if (controls) {
+                controls.update();
+            }
+
+            updateLabels3D();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
+```
