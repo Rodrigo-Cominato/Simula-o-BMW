@@ -74,6 +74,7 @@
             border-color: rgba(56, 189, 248, 0.9);
             color: #bae6fd;
         }
+
         /* Scrollbar discreta */
         ::-webkit-scrollbar {
             width: 5px;
@@ -194,6 +195,7 @@
             </div>
         </div>
 
+
         <!-- Controles de Câmera -->
         <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 shadow-2xl space-y-2">
             <div class="flex items-center justify-between">
@@ -229,6 +231,8 @@
         // 1. VARIÁVEIS GLOBAIS E ESTADO DA SIMULAÇÃO
         // =========================================================================
         let scene, camera, renderer, controls;
+        // Dimensões globais do gabinete, usadas também pela animação de partículas.
+        const PANEL_WIDTH = 4.2, PANEL_HEIGHT = 5.4, PANEL_DEPTH = 1.9;
         let cabinetGroup, inverterGroup, vortexSystemGroup;
         let inverterHeatsinkMat, inverterGlowMat, lcdScreenMesh, lcdContext, lcdTexture;
         let thermostatLedMat, thermostatScreenCtx, thermostatScreenTex;
@@ -259,7 +263,9 @@
             heatRising: [],
             compressedAir: [],
             coldAir: [],
-            hotExhaust: []
+            hotExhaust: [],
+            cabinetDust: [],
+            dustArrows: []
         };
 
         // Pontos de ancoragem para etiquetas 3D
@@ -489,24 +495,43 @@
             bottomInner.receiveShadow = true;
             cabinetGroup.add(bottomInner);
 
-            // Porta Aberta à Direita com dobradiças
+            // Porta fechada com visor transparente: permite visualizar o fluxo de poeira
             const doorGroup = new THREE.Group();
-            doorGroup.position.set(W / 2, 1.2, D / 2);
-            doorGroup.rotation.y = 1.35;
-            const doorOuter = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.08), outerGreyMat);
-            doorOuter.position.set(-W / 2, 0, 0.04);
-            doorOuter.castShadow = true;
-            doorGroup.add(doorOuter);
-            const doorInner = new THREE.Mesh(new THREE.BoxGeometry(W - 0.16, H - 0.16, 0.03), innerOrangeMat);
-            doorInner.position.set(-W / 2, 0, -0.01);
-            doorGroup.add(doorInner);
+            doorGroup.position.set(0, 1.2, D / 2 + 0.055);
+            doorGroup.rotation.y = 0;
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.35 });
+            const frameDepth = 0.07, frameWidth = 0.11;
+            [
+                [W, frameWidth, frameDepth, 0, H/2-frameWidth/2, 0],
+                [W, frameWidth, frameDepth, 0, -H/2+frameWidth/2, 0],
+                [frameWidth, H-2*frameWidth, frameDepth, -W/2+frameWidth/2, 0, 0],
+                [frameWidth, H-2*frameWidth, frameDepth, W/2-frameWidth/2, 0, 0]
+            ].forEach(([w,h,d,x,y,z]) => {
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), frameMat);
+                bar.position.set(x,y,z); bar.castShadow = true; doorGroup.add(bar);
+            });
+            const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x9bd4ee, transparent: true, opacity: 0.16, roughness: 0.12, metalness: 0.05, transmission: 0.25, side: THREE.DoubleSide, depthWrite: false });
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(W-2*frameWidth, H-2*frameWidth, 0.018), glassMat);
+            glass.position.set(0,0,-0.012);
+            doorGroup.add(glass);
 
-            // Dobradiças metálicas na porta
+            // Pequenas frestas nos quatro cantos da porta: pontos de passagem da poeira
+            const seamMat = new THREE.MeshBasicMaterial({ color: 0x263442, transparent: true, opacity: 0.9 });
+            const seamSpecs = [
+                [-W/2 + 0.19,  H/2 - 0.19], [ W/2 - 0.19,  H/2 - 0.19],
+                [-W/2 + 0.19, -H/2 + 0.19], [ W/2 - 0.19, -H/2 + 0.19]
+            ];
+            seamSpecs.forEach(([sx, sy]) => {
+                const seam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.012), seamMat);
+                seam.position.set(sx, sy, 0.012);
+                doorGroup.add(seam);
+            });
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.48,0.1), new THREE.MeshStandardMaterial({color:0x334155,metalness:0.8,roughness:0.25}));
+            handle.position.set(W/2-0.22,0,0.06); doorGroup.add(handle);
             const hingeMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 });
             [-2.0, 0, 2.0].forEach(hy => {
                 const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 12), hingeMat);
-                hinge.position.set(0, hy, 0.02);
-                doorGroup.add(hinge);
+                hinge.position.set(-W/2-0.015, hy, 0.02); doorGroup.add(hinge);
             });
             cabinetGroup.add(doorGroup);
 
@@ -1045,6 +1070,35 @@
                 vortexSystemGroup.add(p);
                 particles.hotExhaust.push(p);
             }
+
+            // Partículas de poeira visíveis no interior/externo do gabinete (efeito ilustrativo)
+            const dustMat = new THREE.MeshBasicMaterial({ color: 0xc7a66b, transparent: true, opacity: 0.9 });
+            const cornerPositions = [
+                [-PANEL_WIDTH/2 + 0.19, 1.2 + PANEL_HEIGHT/2 - 0.19],
+                [ PANEL_WIDTH/2 - 0.19, 1.2 + PANEL_HEIGHT/2 - 0.19],
+                [-PANEL_WIDTH/2 + 0.19, 1.2 - PANEL_HEIGHT/2 + 0.19],
+                [ PANEL_WIDTH/2 - 0.19, 1.2 - PANEL_HEIGHT/2 + 0.19]
+            ];
+            for (let i = 0; i < 52; i++) {
+                const dust = new THREE.Mesh(new THREE.SphereGeometry(0.025 + Math.random()*0.018, 7, 7), dustMat.clone());
+                dust.userData = { progress: Math.random(), speed: 0.0025 + Math.random()*0.003, corner: i % 4, drift: (Math.random()-0.5)*0.035, phase: Math.random()*Math.PI*2 };
+                cabinetGroup.add(dust); particles.cabinetDust.push(dust);
+            }
+
+            // Setas discretas junto às frestas, indicando o sentido do fluxo
+            cornerPositions.forEach(([ax, ay]) => {
+                const arrow = new THREE.ArrowHelper(
+                    new THREE.Vector3(0, 0, -1),
+                    new THREE.Vector3(ax, ay, PANEL_DEPTH/2 + 0.16),
+                    0.28, 0xc7a66b, 0.09, 0.055
+                );
+                arrow.line.material.transparent = true;
+                arrow.cone.material.transparent = true;
+                arrow.line.material.opacity = 0.42;
+                arrow.cone.material.opacity = 0.42;
+                cabinetGroup.add(arrow);
+                particles.dustArrows.push(arrow);
+            });
         }
 
         function resetHeatParticle(p, randomY = false) {
@@ -1225,6 +1279,46 @@
 
         function updateParticles() {
             const heatIntensity = Math.max(0, (simState.inverterTemp - 36) / 45);
+
+            // Poeira atravessa apenas as pequenas frestas nos cantos da porta.
+            // Sem Vortex: entra. Com Vortex: o fluxo positivo a empurra para fora.
+            const zGap = PANEL_DEPTH / 2 + 0.105;
+            const zOutside = PANEL_DEPTH / 2 + 0.58;
+            particles.cabinetDust.forEach(p => {
+                const d = p.userData;
+                d.progress += d.speed;
+                const corner = d.corner;
+                const xCorner = (corner % 2 === 0 ? -1 : 1) * (PANEL_WIDTH/2 - 0.19);
+                const yCorner = 1.2 + (corner < 2 ? 1 : -1) * (PANEL_HEIGHT/2 - 0.19);
+                const wobble = Math.sin(simState.time * 2.4 + d.phase) * 0.035;
+                const spread = d.drift * Math.sin(d.progress * Math.PI);
+                p.position.x = xCorner + wobble + spread;
+                p.position.y = yCorner - wobble * 0.55;
+                if (!simState.vortexInstalled) {
+                    // Partícula vem do exterior, cruza a fresta e segue para dentro.
+                    p.position.z = zOutside - d.progress * (PANEL_DEPTH + 0.68);
+                    p.material.color.setHex(0xc7a66b);
+                    p.material.opacity = 0.82;
+                } else {
+                    // Partícula parte de dentro e é expulsa pela mesma fresta.
+                    p.position.z = zGap - d.progress * 0.78;
+                    p.material.color.setHex(0x38cfa3);
+                    p.material.opacity = 0.78;
+                }
+                if (d.progress >= 1) d.progress = 0;
+            });
+
+            // Setas pequenas e translúcidas acompanham o sentido do ar nas frestas.
+            particles.dustArrows.forEach((arrow, i) => {
+                const outward = simState.vortexInstalled;
+                arrow.setDirection(new THREE.Vector3(0, 0, outward ? 1 : -1));
+                arrow.position.z = PANEL_DEPTH/2 + (outward ? 0.2 : 0.13);
+                const pulse = 0.28 + 0.18 * (0.5 + 0.5 * Math.sin(simState.time * 2.2 + i * 1.4));
+                const opacity = simState.vortexInstalled ? pulse : pulse * 0.78;
+                arrow.line.material.opacity = opacity;
+                arrow.cone.material.opacity = opacity;
+                arrow.setColor(outward ? 0x38cfa3 : 0xc7a66b);
+            });
 
             particles.heatRising.forEach(p => {
                 if (heatIntensity < 0.08) {
